@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Upload & Download</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f7fa;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 16px;
+            padding: 40px;
+            max-width: 450px;
+            width: 100%;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+        }
+
+        h1 {
+            text-align: center;
+            color: #1a1a1a;
+            margin-bottom: 8px;
+            font-size: 24px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #888;
+            font-size: 14px;
+            margin-bottom: 32px;
+        }
+
+        /* Upload Box */
+        .upload-box {
+            border: 2px dashed #d0d7de;
+            border-radius: 12px;
+            padding: 32px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background: #fafbfc;
+            margin-bottom: 20px;
+        }
+
+        .upload-box:hover {
+            border-color: #0969da;
+            background: #f0f4f8;
+        }
+
+        .upload-box.active {
+            border-color: #1a7f37;
+            background: #f0fff4;
+        }
+
+        .upload-icon {
+            font-size: 40px;
+            margin-bottom: 10px;
+        }
+
+        .upload-text {
+            color: #444;
+            font-size: 15px;
+            font-weight: 500;
+        }
+
+        .upload-hint {
+            color: #999;
+            font-size: 13px;
+            margin-top: 6px;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        /* File Card */
+        .file-card {
+            display: none;
+            background: #f6f8fa;
+            border-radius: 10px;
+            padding: 14px 16px;
+            margin-bottom: 20px;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .file-card.show {
+            display: flex;
+        }
+
+        .file-icon {
+            width: 40px;
+            height: 40px;
+            background: #ddf4ff;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+
+        .file-details {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .file-name {
+            font-weight: 600;
+            color: #1a1a1a;
+            font-size: 14px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .file-size {
+            color: #888;
+            font-size: 12px;
+            margin-top: 2px;
+        }
+
+        .remove-btn {
+            background: none;
+            border: none;
+            color: #cf222e;
+            font-size: 20px;
+            cursor: pointer;
+            padding: 4px;
+            line-height: 1;
+        }
+
+        /* Download Button */
+        .download-btn {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 10px;
+            background: #e2e8f0;
+            color: #a0aec0;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: not-allowed;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+        }
+
+        .download-btn.ready {
+            background: #0969da;
+            color: white;
+            cursor: pointer;
+        }
+
+        .download-btn.ready:hover {
+            background: #0550ae;
+            transform: translateY(-1px);
+        }
+
+        .download-btn.done {
+            background: #1a7f37;
+        }
+
+        /* Success */
+        .success {
+            display: none;
+            text-align: center;
+            color: #1a7f37;
+            font-size: 14px;
+            margin-top: 16px;
+            font-weight: 500;
+        }
+
+        .success.show {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>File Transfer</h1>
+        <p class="subtitle">Upload a file, then download it</p>
+
+        <!-- Upload Area -->
+        <div class="upload-box" id="uploadBox" onclick="document.getElementById('fileInput').click()">
+            <div class="upload-icon">☁️</div>
+            <div class="upload-text" id="uploadText">Click to upload</div>
+            <div class="upload-hint">or drag & drop</div>
+        </div>
+
+        <input type="file" id="fileInput" onchange="handleFile(event)">
+
+        <!-- File Info -->
+        <div class="file-card" id="fileCard">
+            <div class="file-icon">📎</div>
+            <div class="file-details">
+                <div class="file-name" id="fileName">-</div>
+                <div class="file-size" id="fileSize">-</div>
+            </div>
+            <button class="remove-btn" onclick="removeFile()">×</button>
+        </div>
+
+        <!-- Download Button -->
+        <button class="download-btn" id="downloadBtn" onclick="downloadFile()" disabled>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            <span id="btnText">Upload first</span>
+        </button>
+
+        <div class="success" id="success">✅ Downloaded!</div>
+    </div>
+
+    <script>
+        let storedFile = null;
+        let fileUrl = null;
+
+        function handleFile(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            storedFile = file;
+
+            // Read file for download
+            const reader = new FileReader();
+            reader.onload = (e) => { fileUrl = e.target.result; };
+            reader.readAsDataURL(file);
+
+            // Show file info
+            document.getElementById('fileName').textContent = file.name;
+            document.getElementById('fileSize').textContent = formatBytes(file.size);
+            document.getElementById('fileCard').classList.add('show');
+
+            // Update upload box
+            document.getElementById('uploadBox').classList.add('active');
+            document.getElementById('uploadText').textContent = 'File ready';
+
+            // Enable download
+            const btn = document.getElementById('downloadBtn');
+            btn.classList.add('ready');
+            btn.disabled = false;
+            document.getElementById('btnText').textContent = 'Download File';
+
+            document.getElementById('success').classList.remove('show');
+        }
+
+        function downloadFile() {
+            if (!storedFile || !fileUrl) return;
+
+            const link = document.createElement('a');
+            link.href = fileUrl;
+            link.download = storedFile.name;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+
+            // Show success
+            document.getElementById('success').classList.add('show');
+            document.getElementById('btnText').textContent = 'Downloaded!';
+            document.getElementById('downloadBtn').classList.add('done');
+
+            setTimeout(() => {
+                document.getElementById('success').classList.remove('show');
+                document.getElementById('btnText').textContent = 'Download File';
+                document.getElementById('downloadBtn').classList.remove('done');
+            }, 2000);
+        }
+
+        function removeFile() {
+            storedFile = null;
+            fileUrl = null;
+
+            document.getElementById('fileInput').value = '';
+            document.getElementById('fileCard').classList.remove('show');
+            document.getElementById('uploadBox').classList.remove('active');
+            document.getElementById('uploadText').textContent = 'Click to upload';
+
+            const btn = document.getElementById('downloadBtn');
+            btn.classList.remove('ready', 'done');
+            btn.disabled = true;
+            document.getElementById('btnText').textContent = 'Upload first';
+            document.getElementById('success').classList.remove('show');
+        }
+
+        function formatBytes(bytes) {
+            if (bytes === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+        }
+
+        // Drag & drop
+        const box = document.getElementById('uploadBox');
+
+        box.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            box.style.borderColor = '#0969da';
+        });
+
+        box.addEventListener('dragleave', (e) => {
+            e.preventDefault();
+            box.style.borderColor = '';
+        });
+
+        box.addEventListener('drop', (e) => {
+            e.preventDefault();
+            box.style.borderColor = '';
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                document.getElementById('fileInput').files = files;
+                handleFile({ target: { files: files } });
+            }
+        });
+    </script>
+</body>
+</html>
